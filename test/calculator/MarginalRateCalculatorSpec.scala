@@ -142,5 +142,139 @@ class MarginalRateCalculatorSpec extends AnyWordSpec with Matchers {
           22.75
         )
     }
+
+    "When AP straddles two FY and AP augmented profit including distributions equals the lower limit, apply small profits rate and no MR" in {
+      // profit 4,250 + distributions 2,000 = 6,250 = lower limit (50,000 / 8)
+      val fy1Config = MarginalReliefConfig(2024, 50000, 250000, 0.19, 0.25, 0.015)
+      val fy2Config = MarginalReliefConfig(2025, 50000, 250000, 0.19, 0.25, 0.015)
+      val fyData = FyDataWrapper.constructDualYear(
+        2024,
+        2025,
+        LocalDate.of(2025, 1, 1),
+        LocalDate.of(2025, 12, 31),
+        365,
+        LocalDate.of(2025, 3, 31),
+        4250,
+        2000,
+        None,
+        None,
+        Some(7),
+        fy1Config,
+        fy2Config
+      )
+
+      fyData.fy1Values.apAugmentedProfit shouldBe 6250
+      fyData.fy2Values.apAugmentedProfit shouldBe 6250
+
+      MarginalRateCalculator.computeDouble(fyData).roundValsUp match {
+        case DualResult(fy1: MarginalRate, fy2: MarginalRate, _) =>
+          fy1.taxRateBeforeMR shouldBe 19.0
+          fy1.marginalRelief shouldBe 0.0
+          fy1.corporationTax shouldBe 199.11
+
+          fy2.taxRateBeforeMR shouldBe 19.0
+          fy2.marginalRelief shouldBe 0.0
+          fy2.corporationTax shouldBe 608.39
+        case other => fail(s"Unexpected result: $other")
+      }
+    }
+
+    "When AP straddles two FY and AP augmented profit equals the lower limit, apply small profits rate and no MR" in {
+      // 7 associated companies, lower limit = 50,000 / 8 = 6,250 = profit
+      val fy1Config = MarginalReliefConfig(2024, 50000, 250000, 0.19, 0.25, 0.015)
+      val fy2Config = MarginalReliefConfig(2025, 50000, 250000, 0.19, 0.25, 0.015)
+      val fyData = FyDataWrapper.constructDualYear(
+        2024,
+        2025,
+        LocalDate.of(2025, 1, 1),
+        LocalDate.of(2025, 12, 31),
+        365,
+        LocalDate.of(2025, 3, 31),
+        6250,
+        0,
+        None,
+        None,
+        Some(7),
+        fy1Config,
+        fy2Config
+      )
+
+      MarginalRateCalculator.computeDouble(fyData).roundValsUp match {
+        case DualResult(fy1: MarginalRate, fy2: MarginalRate, effectiveTaxRate) =>
+          fy1.taxRateBeforeMR shouldBe 19.0
+          fy1.marginalRelief shouldBe 0.0
+          fy1.corporationTax shouldBe 292.81
+
+          fy2.taxRateBeforeMR shouldBe 19.0
+          fy2.marginalRelief shouldBe 0.0
+          fy2.corporationTax shouldBe 894.69
+
+          effectiveTaxRate shouldBe 19.0
+        case other => fail(s"Unexpected result: $other")
+      }
+    }
+
+    "When a short AP straddles two FY and AP augmented profit equals the lower limit, apply small profits rate and no MR" in {
+      // 73-day AP: lower limit = 50,000 x 73 / 365 = 10,000 = profit
+      val fy1Config = MarginalReliefConfig(2024, 50000, 250000, 0.19, 0.25, 0.015)
+      val fy2Config = MarginalReliefConfig(2025, 50000, 250000, 0.19, 0.25, 0.015)
+      val fyData = FyDataWrapper.constructDualYear(
+        2024,
+        2025,
+        LocalDate.of(2025, 3, 30),
+        LocalDate.of(2025, 6, 10),
+        73,
+        LocalDate.of(2025, 3, 31),
+        10000,
+        0,
+        None,
+        None,
+        None,
+        fy1Config,
+        fy2Config
+      )
+
+      MarginalRateCalculator.computeDouble(fyData).roundValsUp match {
+        case DualResult(fy1: MarginalRate, fy2: MarginalRate, effectiveTaxRate) =>
+          fy1.taxRateBeforeMR shouldBe 19.0
+          fy1.marginalRelief shouldBe 0.0
+          fy2.taxRateBeforeMR shouldBe 19.0
+          fy2.marginalRelief shouldBe 0.0
+          effectiveTaxRate shouldBe 19.0
+        case other => fail(s"Unexpected result: $other")
+      }
+    }
+
+    "When AP straddles two FY and AP augmented profit equals the upper limit, apply main rate and no MR" in {
+      // 7 associated companies, upper limit = 250,000 / 8 = 31,250 = profit
+      val fy1Config = MarginalReliefConfig(2024, 50000, 250000, 0.19, 0.25, 0.015)
+      val fy2Config = MarginalReliefConfig(2025, 50000, 250000, 0.19, 0.25, 0.015)
+      val fyData = FyDataWrapper.constructDualYear(
+        2024,
+        2025,
+        LocalDate.of(2025, 1, 1),
+        LocalDate.of(2025, 12, 31),
+        365,
+        LocalDate.of(2025, 3, 31),
+        31250,
+        0,
+        None,
+        None,
+        Some(7),
+        fy1Config,
+        fy2Config
+      )
+
+      MarginalRateCalculator.computeDouble(fyData).roundValsUp match {
+        case DualResult(fy1: MarginalRate, fy2: MarginalRate, effectiveTaxRate) =>
+          fy1.taxRateBeforeMR shouldBe 25.0
+          fy1.marginalRelief shouldBe 0.0
+          fy2.taxRateBeforeMR shouldBe 25.0
+          fy2.marginalRelief shouldBe 0.0
+          effectiveTaxRate shouldBe 25.0
+        case other => fail(s"Unexpected result: $other")
+      }
+    }
+
   }
 }
