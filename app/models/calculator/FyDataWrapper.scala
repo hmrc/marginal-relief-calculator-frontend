@@ -66,7 +66,8 @@ object FyDataWrapper extends DateUtils {
       adjustedProfit = profit,
       adjustedDistributions = distributions,
       adjustedAugmentedProfit = profit + distributions,
-      associatedCompaniesFY = associatedCompaniesFy1
+      associatedCompaniesFY = associatedCompaniesFy1,
+      apAugmentedProfit = profit + distributions
     )
 
     SingleFyDataWrapper[C](

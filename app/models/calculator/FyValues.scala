@@ -29,7 +29,8 @@ case class FyValues[C <: FYConfig](
   adjustedProfit: BigDecimal,
   adjustedDistributions: BigDecimal,
   adjustedAugmentedProfit: BigDecimal,
-  associatedCompaniesFY: Option[Int]
+  associatedCompaniesFY: Option[Int],
+  apAugmentedProfit: BigDecimal
 ) {
 
   def copyWithConcreteConfigType[D <: FYConfig](config: D): FyValues[D] = FyValues[D](
@@ -40,7 +41,8 @@ case class FyValues[C <: FYConfig](
     adjustedProfit = adjustedProfit,
     adjustedDistributions = adjustedDistributions,
     adjustedAugmentedProfit = adjustedAugmentedProfit,
-    associatedCompaniesFY = associatedCompaniesFY
+    associatedCompaniesFY = associatedCompaniesFY,
+    apAugmentedProfit = apAugmentedProfit
   )
 }
 
@@ -70,7 +72,8 @@ object FyValues extends DateUtils {
       adjustedProfit = adjustedProfitFY,
       adjustedDistributions = adjustedDistributionsFY,
       adjustedAugmentedProfit = adjustedAugmentedProfitFY,
-      associatedCompaniesFY = associatedCompaniesFy
+      associatedCompaniesFY = associatedCompaniesFy,
+      apAugmentedProfit = profit + distributions
     )
   }
 }

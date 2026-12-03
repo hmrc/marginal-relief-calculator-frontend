@@ -64,13 +64,17 @@ trait MarginalRateComputation {
       companies = associatedCompanies
     )
 
-    val ctBeforeMarginalRelief = adjustedProfit * (if (adjustedAugmentedProfit <= adjustedLT) {
+    val apAugmentedProfitScaled: BigDecimal = apAugmentedProfit * fyRatio.denominator * associatedCompanies
+    val isAboveLowerThreshold: Boolean = apAugmentedProfitScaled > BigDecimal(fYConfig.lowerThreshold) * daysInAp
+    val isWithinUpperThreshold: Boolean = apAugmentedProfitScaled <= BigDecimal(fYConfig.upperThreshold) * daysInAp
+
+    val ctBeforeMarginalRelief = adjustedProfit * (if (!isAboveLowerThreshold) {
                                                      BigDecimal(smallProfitRate)
                                                    } else {
                                                      BigDecimal(mainRate)
                                                    })
 
-    val marginalRelief = if (adjustedAugmentedProfit > adjustedLT && adjustedAugmentedProfit <= adjustedUT) {
+    val marginalRelief = if (isAboveLowerThreshold && isWithinUpperThreshold) {
       BigDecimal(marginalReliefFraction) *
         (adjustedUT - adjustedAugmentedProfit) *
         (adjustedProfit / adjustedAugmentedProfit)
